@@ -1160,6 +1160,74 @@
     </profile>
 
     <profile>
+      <id>publish-to-nge-registry</id>
+      <activation>
+        <property>
+          <name>publishToNgeRegistry</name>
+          <value>true</value>
+        </property>
+      </activation>
+      <distributionManagement>
+        <repository>
+          <id>nge-registry</id>
+          <url>https://maven.ngengine.org/releases/</url>
+        </repository>
+        <snapshotRepository>
+          <id>nge-registry</id>
+          <url>https://maven.ngengine.org/snapshots/</url>
+        </snapshotRepository>
+      </distributionManagement>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>dual-publishing-is-not-a-candidate</id>
+                <goals><goal>enforce</goal></goals>
+                <configuration>
+                  <rules>
+                    <requireProperty>
+                      <property>releaseCandidate</property>
+                      <regex>false</regex>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>release</property>
+                      <message>Enable -Drelease with -DpublishToNgeRegistry=true.</message>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-deploy-plugin</artifactId>
+            <configuration>
+              <deployAtEnd>true</deployAtEnd>
+            </configuration>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <configuration>
+              <centralSnapshotsUrl>https://central.sonatype.com/repository/maven-snapshots/</centralSnapshotsUrl>
+            </configuration>
+            <!-- An explicit binding preserves Maven's ordinary deploy execution for the NGE registry. -->
+            <executions>
+              <execution>
+                <id>publish-to-central</id>
+                <phase>deploy</phase>
+                <goals><goal>publish</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
       <id>android-prepare</id>
       <activation>
         <property>

@@ -49,7 +49,19 @@ jobs:
         run: |
           # -Dquickly is needed to locally publish wasm-corpus
           ./mvnw --batch-mode -Dquickly install -DskipTests=true
-          ./mvnw --batch-mode clean deploy -Dquickly -Drelease -DskipTests=true -Dgpg.skip=true
+          args=()
+          if [[ -n "$NGE_MAVEN_PUBLISH_TOKEN" ]]; then
+            if [[ "$NGE_MAVEN_PUBLISH_TOKEN" != ?*:?* ]]; then
+              echo 'NGE_MAVEN_PUBLISH_TOKEN must have the form alias:token.' >&2
+              exit 1
+            fi
+            export NGE_MAVEN_USERNAME="${NGE_MAVEN_PUBLISH_TOKEN%%:*}"
+            export NGE_MAVEN_PASSWORD="${NGE_MAVEN_PUBLISH_TOKEN#*:}"
+            : "${NGE_MAVEN_PUBLISH_TOKEN: ${{ secrets.NGE_MAVEN_PUBLISH_TOKEN }}
+            args+=(-DpublishToNgeRegistry=true --settings .mvn/nge-publishing-settings.xml)
+          fi
+          ./mvnw --batch-mode clean deploy -Dquickly -Drelease -DskipTests=true -Dgpg.skip=true "${args[@]}"
         env:
+          NGE_MAVEN_PUBLISH_TOKEN: ${{ secrets.NGE_MAVEN_PUBLISH_TOKEN }}
           SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
           SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
