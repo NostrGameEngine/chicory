@@ -1,29 +1,43 @@
 name: release
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
-      release-version:
-        description: 'Version being released'
+      tag:
+        description: 'Existing published release tag to retry'
         required: true
-      branch:
-        description: 'Branch to release from'
-        required: true
-        default: 'main'
+        type: string
 
 permissions:
-  contents: write
-  deployments: write
-  packages: write
+  contents: read
 
 jobs:
   release:
     name: Release
+    if: github.repository == 'NostrGameEngine/chicory' && github.event.release.prerelease != true
     runs-on: ubuntu-latest
 
     steps:
+      - name: Validate the published release tag
+        id: release
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-nge[0-9]+)?$ ]]
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease \
+            --jq '(.isDraft or .isPrerelease) | not' | grep -qx true
+          printf 'tag=%s\nversion=%s\n' "$RELEASE_TAG" "$version" >> "$GITHUB_OUTPUT"
+
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+          persist-credentials: false
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -51,24 +65,10 @@ jobs:
           echo "MAVEN_GPG_KEYNAME=${primary_fingerprint}!" >> "${GITHUB_ENV}"
           gpg --batch --list-secret-keys --keyid-format LONG
 
-      - name: Compile
-        run: ./mvnw --batch-mode -Dquickly clean install -DskipTests=true
-
-      - name: Setup Git
-        run: |
-          git config user.name "Chicory BOT"
-          git config user.email "chicory@dylibso.com"
-
       - name: Set the version
-        run: |
-          ./mvnw versions:set -DgenerateBackupPoms=false -DnewVersion=${{ github.event.inputs.release-version }}
-          git add .
-          git commit -m "Release version update ${{ github.event.inputs.release-version }}"
-          git push
-          git tag ${{ github.event.inputs.release-version }}
-          git push origin ${{ github.event.inputs.release-version }}
         env:
-          GITHUB_TOKEN: ${{secrets.GH_TOKEN}}
+          RELEASE_VERSION: ${{ steps.release.outputs.version }}
+        run: ./mvnw --batch-mode versions:set -DgenerateBackupPoms=false "-DnewVersion=$RELEASE_VERSION"
 
       - name: Release to Maven Central
         run: |
@@ -79,13 +79,4 @@ jobs:
           SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
           SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-
-      - name: Back to Snapshot
-        run: |
-          ./mvnw versions:set -DgenerateBackupPoms=false -DnewVersion=999-SNAPSHOT
-          git add .
-          git commit -m "Snapshot version update"
-          git push
-        env:
-          GITHUB_TOKEN: ${{secrets.GH_TOKEN}}
 
