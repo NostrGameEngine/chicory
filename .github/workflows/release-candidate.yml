@@ -1,0 +1,51 @@
+name: Publish release candidate
+run-name: Candidate ${{ inputs.request }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      request: {type: string, required: true}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-candidate
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'NostrGameEngine/chicory' && github.ref_type == 'tag' && endsWith(github.ref_name, '-RC')
+    runs-on: ubuntu-latest
+    environment: release-candidate
+    timeout-minutes: 90
+    steps:
+      - name: Validate the candidate tag
+        env:
+          NGE_RC_TAG: ${{ github.ref_name }}
+        run: |
+          [[ "$NGE_RC_TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-nge[0-9]+)?-RC$ ]]
+          version=${NGE_RC_TAG%-RC}
+          printf 'NGE_RC_VERSION=%s\n' "${version#v}" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          server-id: nge-staging
+          server-username: NGE_STAGING_USERNAME
+          server-password: NGE_STAGING_PASSWORD
+      - name: Set the final artifact version
+        run: ./mvnw --batch-mode versions:set -DgenerateBackupPoms=false "-DnewVersion=$NGE_RC_VERSION"
+      - name: Prepare the reactor prerequisites
+        run: ./mvnw --batch-mode -Dquickly install -DskipTests=true
+      - name: Deploy to NGE staging
+        env:
+          NGE_STAGING_USERNAME: ${{ secrets.NGE_STAGING_USERNAME }}
+          NGE_STAGING_PASSWORD: ${{ secrets.NGE_STAGING_PASSWORD }}
+        run: |
+          : "${NGE_STAGING_USERNAME:?Staging username is not configured}"
+          : "${NGE_STAGING_PASSWORD:?Staging password is not configured}"
+          ./mvnw --batch-mode -DreleaseCandidate=true clean deploy -DskipTests=true

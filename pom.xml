@@ -45,6 +45,7 @@
   </issueManagement>
 
   <properties>
+    <releaseCandidate>false</releaseCandidate>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
@@ -1003,6 +1004,79 @@
     </profile>
 
     <profile>
+      <id>release-candidate</id>
+      <activation>
+        <property>
+          <name>releaseCandidate</name>
+          <value>true</value>
+        </property>
+      </activation>
+      <modules>
+        <module>annotations/annotations</module>
+        <module>annotations/processor</module>
+        <module>bom</module>
+        <module>build-time-compiler</module>
+        <module>build-time-compiler-cli</module>
+        <module>cli</module>
+        <module>codegen</module>
+        <module>compiler</module>
+        <module>compiler-maven-plugin</module>
+        <module>dircache</module>
+        <module>log</module>
+        <module>runtime</module>
+        <module>wabt</module>
+        <module>wasi</module>
+        <module>wasm</module>
+        <module>wasm-tools</module>
+      </modules>
+      <repositories>
+        <repository>
+          <id>nge-staging</id>
+          <url>https://maven.ngengine.org/staging/</url>
+          <snapshots>
+            <enabled>false</enabled>
+          </snapshots>
+        </repository>
+      </repositories>
+      <distributionManagement>
+        <repository>
+          <id>nge-staging</id>
+          <url>https://maven.ngengine.org/staging/</url>
+        </repository>
+      </distributionManagement>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>candidate-version-must-be-stable</id>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <rules>
+                    <requireProperty>
+                      <property>releaseCandidate</property>
+                      <regex>true</regex>
+                      <regexMessage>Activate this profile with -DreleaseCandidate=true.</regexMessage>
+                    </requireProperty>
+                    <requireProperty>
+                      <property>project.version</property>
+                      <regex>[0-9]+\.[0-9]+\.[0-9]+(-nge[0-9]+)?</regex>
+                      <regexMessage>Use the final Maven version without the -RC or -SNAPSHOT suffix.</regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
       <id>release</id>
       <activation>
         <property>
@@ -1029,6 +1103,27 @@
       </modules>
       <build>
         <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>central-release-is-not-a-candidate</id>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <rules>
+                    <requireProperty>
+                      <property>releaseCandidate</property>
+                      <regex>false</regex>
+                      <regexMessage>Use either -Drelease or -DreleaseCandidate=true, not both.</regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-gpg-plugin</artifactId>
