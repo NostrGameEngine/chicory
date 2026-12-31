@@ -82,7 +82,6 @@ jobs:
             fi
             export NGE_MAVEN_USERNAME="${NGE_MAVEN_PUBLISH_TOKEN%%:*}"
             export NGE_MAVEN_PASSWORD="${NGE_MAVEN_PUBLISH_TOKEN#*:}"
-            : "${NGE_MAVEN_PUBLISH_TOKEN: ${{ secrets.NGE_MAVEN_PUBLISH_TOKEN }}
             args+=(-DpublishToNgeRegistry=true --settings .mvn/nge-publishing-settings.xml)
           fi
           ./mvnw --batch-mode clean deploy -Drelease -DskipTests=true -Dgpg.keyname="${MAVEN_GPG_KEYNAME}" "${args[@]}"
