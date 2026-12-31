@@ -47,9 +47,9 @@ public final class WatGenerator {
 
     private static String render(String template, Map<String, Object> map) {
         VelocityEngine velocityEngine = new VelocityEngine();
-        velocityEngine.setProperty(RuntimeConstants.RESOURCE_LOADER, "classpath");
+        velocityEngine.setProperty(RuntimeConstants.RESOURCE_LOADERS, "classpath");
         velocityEngine.setProperty(
-                "classpath.resource.loader.class", ClasspathResourceLoader.class.getName());
+                "resource.loader.classpath.class", ClasspathResourceLoader.class.getName());
         velocityEngine.init();
 
         Template t = velocityEngine.getTemplate(template);

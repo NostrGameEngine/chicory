@@ -160,9 +160,9 @@ public class ApprovalTest {
 
     private static String renderLotsOfArgs() {
         VelocityEngine velocityEngine = new VelocityEngine();
-        velocityEngine.setProperty(RuntimeConstants.RESOURCE_LOADER, "classpath");
+        velocityEngine.setProperty(RuntimeConstants.RESOURCE_LOADERS, "classpath");
         velocityEngine.setProperty(
-                "classpath.resource.loader.class", ClasspathResourceLoader.class.getName());
+                "resource.loader.classpath.class", ClasspathResourceLoader.class.getName());
         velocityEngine.init();
 
         Template t = velocityEngine.getTemplate("ApprovalTest.verifyLotsOfArgs.approved.template");

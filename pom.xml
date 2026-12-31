@@ -58,7 +58,7 @@
     <commons-io.version>2.21.0</commons-io.version>
     <commons-lang.version>3.20.0</commons-lang.version>
     <jackson-annotations.version>2.21</jackson-annotations.version>
-    <jackson-databind.version>2.21.2</jackson-databind.version>
+    <jackson-databind.version>2.21.10</jackson-databind.version>
     <javaparser.version>3.28.0</javaparser.version>
     <zip4j.version>2.11.6</zip4j.version>
     <jmh.version>1.37</jmh.version>
@@ -66,7 +66,7 @@
     <maven-plugin-annotations.version>3.15.2</maven-plugin-annotations.version>
     <maven-plugin-api.version>3.9.14</maven-plugin-api.version>
     <picocli.version>4.7.7</picocli.version>
-    <velocity.version>1.7</velocity.version>
+    <velocity.version>2.5</velocity.version>
 
     <build-helper-maven-plugin.version>3.5.0</build-helper-maven-plugin.version>
     <checkstyle.version>13.4.0</checkstyle.version>
@@ -182,7 +182,7 @@
       <!-- Velocity -->
       <dependency>
         <groupId>org.apache.velocity</groupId>
-        <artifactId>velocity</artifactId>
+        <artifactId>velocity-engine-core</artifactId>
         <version>${velocity.version}</version>
       </dependency>
       <dependency>
