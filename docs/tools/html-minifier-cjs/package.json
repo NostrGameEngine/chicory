@@ -1,0 +1,9 @@
+{
+  "name": "@chicory/docs-html-minifier",
+  "private": true,
+  "version": "1.0.0",
+  "main": "index.cjs",
+  "peerDependencies": {
+    "html-minifier": "5.8.4"
+  }
+}
