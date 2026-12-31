@@ -16,7 +16,7 @@ concurrency:
 jobs:
   snapshot:
     name: Publish Snapshot
-    if: github.ref == 'refs/heads/main' && vars.NGE_PUBLISH_SNAPSHOTS == 'true'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
